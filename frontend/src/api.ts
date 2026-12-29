@@ -15,7 +15,7 @@ export interface Relatorio {
   por_fila: Contagem[]; por_etiqueta: Contagem[]; servicos_por_tipo: Contagem[]
   atendimentos: Atendimento[]; servicos: Servico[]
 }
-export interface Fonte { configurado: boolean; ultima: string | null; erro: string | null }
+export interface Fonte { configurado: boolean; buscando: boolean; ultima: string | null; erro: string | null }
 export interface Situacao { rodando: boolean; demo: boolean; blip: Fonte; auvo: Fonte }
 
 async function conferir(r: Response): Promise<Response> {

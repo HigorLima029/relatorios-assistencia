@@ -4,6 +4,7 @@ import io
 import pytest
 from openpyxl import load_workbook
 
+from app.auvo import AuvoError
 from app.blip import BlipClient, BlipError
 from app.excel import planilha
 from app.relogio import BRASILIA
@@ -134,6 +135,23 @@ def test_um_fora_do_ar_nao_atrapalha_o_outro():
             raise BlipError("fora")
     s = fazer(Quebrado(), Auvo())
     assert s.situacao()["blip"]["erro"] == "fora" and s.situacao()["auvo"]["ultima"] and rel(s)["numeros"]["servicos"] == 2
+
+
+def test_auvo_em_blocos_e_cliente_apagado():
+    class Grande(Auvo):
+        blocos = []
+
+        def iter_tasks(self, inicio, fim):
+            self.blocos.append((inicio, fim))
+            return (t for t in super().iter_tasks(inicio, fim) if inicio <= t["taskDate"][:10] <= fim)
+
+        def get_customer(self, i):
+            raise AuvoError("/customers/9: HTTP 404 x")
+    s = fazer(None, Grande())
+    b = Grande.blocos
+    assert len(b) == 8 and b[0][1] == "2027-01-28" and b[-1][0] == "2026-07-02"
+    assert all(dt.date.fromisoformat(novo[0]) - dt.date.fromisoformat(velho[1]) == dt.timedelta(days=1) for novo, velho in zip(b, b[1:]))
+    assert s.situacao()["auvo"]["erro"] is None and rel(s)["numeros"]["servicos"] == 2
 
 
 def test_filtros_e_excel():

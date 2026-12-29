@@ -9,6 +9,7 @@ import datetime as dt
 import logging
 import threading
 
+from .auvo import AuvoError
 from .blip import quando
 from .relogio import BRASILIA, CLIENTE, EQUIPE
 from .store import so_cnpj
@@ -39,25 +40,35 @@ class Sincronizador:
     def __init__(self, store, blip=None, auvo=None, agora=lambda: dt.datetime.now(BRASILIA)):
         self.store, self.blip, self.auvo, self.agora = store, blip, auvo, agora
         self._rodando = threading.Lock()
+        self._buscando: set[str] = set()
 
     def rodar(self) -> bool:
         """False se já havia uma sincronização em andamento."""
         if not self._rodando.acquire(blocking=False):
             return False
         try:
-            for nome, cliente, funcao in (("blip", self.blip, self._blip), ("auvo", self.auvo, self._auvo)):
-                if cliente is None:
-                    continue
-                try:
-                    funcao()
-                    self.store.gravar_meta(f"{nome}_ok", self.agora().isoformat())
-                    self.store.gravar_meta(f"{nome}_erro", "")
-                except Exception as e:  # rede, chave, resposta estranha: registra e segue
-                    log.warning("%s: %s", nome, e)
-                    self.store.gravar_meta(f"{nome}_erro", str(e)[:300] or type(e).__name__)
+            # os dois ao mesmo tempo: um não espera o outro
+            partes = [threading.Thread(target=self._uma, args=a, daemon=True) for a in
+                      (("blip", self._blip), ("auvo", self._auvo)) if getattr(self, a[0]) is not None]
+            for p in partes:
+                p.start()
+            for p in partes:
+                p.join()
             return True
         finally:
             self._rodando.release()
+
+    def _uma(self, nome: str, funcao) -> None:
+        self._buscando.add(nome)
+        try:
+            funcao()
+            self.store.gravar_meta(f"{nome}_ok", self.agora().isoformat())
+            self.store.gravar_meta(f"{nome}_erro", "")
+        except Exception as e:  # rede, chave, resposta estranha: registra e segue
+            log.warning("%s: %s", nome, e)
+            self.store.gravar_meta(f"{nome}_erro", str(e)[:300] or type(e).__name__)
+        finally:
+            self._buscando.discard(nome)
 
     def _inicio(self, nome: str) -> dt.date:
         dias = DEPOIS if self.store.meta(f"{nome}_ok") else PRIMEIRA_VEZ
@@ -91,6 +102,14 @@ class Sincronizador:
 
     def _auvo(self) -> None:
         inicio, fim = self._inicio("auvo"), self.agora().date() + dt.timedelta(days=AUVO_FUTURO)
+        # em blocos de 30 dias, do mais novo para o mais antigo: a tela já mostra o que chegou
+        while fim >= inicio:
+            comeco = max(inicio, fim - dt.timedelta(days=29))
+            self._servicos(comeco, fim)
+            fim = comeco - dt.timedelta(days=1)
+            self._cnpjs()
+
+    def _servicos(self, inicio: dt.date, fim: dt.date) -> None:
         self.store.rodar(
             "INSERT OR REPLACE INTO servicos VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [(int(t["taskID"]), _texto(t.get("taskDate")), _texto(t.get("taskTypeDescription")) or "Sem tipo",
@@ -98,15 +117,22 @@ class Sincronizador:
               _texto(t.get("orientation")), _texto(t.get("report")), _texto(t.get("pendency")),
               1 if t.get("finished") else 0, _texto(t.get("taskUrl")))
              for t in self.auvo.iter_tasks(inicio.isoformat(), fim.isoformat())])
+
+    def _cnpjs(self) -> None:
         faltam = self.store.ler("SELECT DISTINCT cliente_id AS id FROM servicos WHERE cliente_id > 0 "
                                 "AND cliente_id NOT IN (SELECT id FROM auvo_clientes) LIMIT ?", (CLIENTES_POR_VEZ,))
         for c in faltam:
-            cadastro = self.auvo.get_customer(c["id"])
+            try:
+                cadastro = self.auvo.get_customer(c["id"])
+            except AuvoError as e:
+                if "HTTP 404" not in str(e):
+                    raise
+                cadastro = {}  # cliente apagado no Auvo: fica sem CNPJ e não atrapalha os outros
             valor = next((v for k, v in cadastro.items() if "cnpj" in k.lower()), "")
             self.store.rodar("INSERT OR REPLACE INTO auvo_clientes VALUES (?,?)", [(c["id"], so_cnpj(valor))])
 
     def situacao(self) -> dict:
         def um(nome, cliente):
-            return {"configurado": cliente is not None, "ultima": self.store.meta(f"{nome}_ok") or None,
+            return {"configurado": cliente is not None, "buscando": nome in self._buscando, "ultima": self.store.meta(f"{nome}_ok") or None,
                     "erro": self.store.meta(f"{nome}_erro") or None}
         return {"rodando": self._rodando.locked(), "blip": um("blip", self.blip), "auvo": um("auvo", self.auvo)}

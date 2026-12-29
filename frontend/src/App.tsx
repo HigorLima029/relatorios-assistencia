@@ -40,8 +40,9 @@ export function App() {
   const [pedido, setPedido] = useState(0)
 
   const filtro = new URLSearchParams({ inicio, fim, fila, etiqueta }).toString()
-  const versao = `${situacao?.blip.ultima}|${situacao?.auvo.ultima}`
   const rodando = situacao?.rodando ?? false
+  const buscando = [situacao?.blip.buscando && 'Blip', situacao?.auvo.buscando && 'Auvo'].filter(Boolean).join(' e ')
+  const versao = `${situacao?.blip.ultima}|${situacao?.auvo.ultima}|${buscando}|${pedido}`
 
   useEffect(() => {
     let vivo = true
@@ -51,6 +52,13 @@ export function App() {
     const t = window.setInterval(olhar, rodando ? 2000 : 15000)
     return () => { vivo = false; window.clearInterval(t) }
   }, [rodando, pedido])
+
+  // durante a busca, recarrega de tempos em tempos para mostrar o que já chegou
+  useEffect(() => {
+    if (!rodando) return
+    const t = window.setInterval(() => setPedido((n) => n + 1), 8000)
+    return () => window.clearInterval(t)
+  }, [rodando])
 
   useEffect(() => {
     if (!inicio || !fim) return
@@ -75,7 +83,7 @@ export function App() {
         <h1>Relatórios da Assistência</h1>
         {situacao?.demo && <span className="demo">DEMONSTRAÇÃO: dados inventados</span>}
         <span className="espaco" />
-        <span className="pequeno">{rodando ? 'Buscando dados…' : ultima ? `Atualizado em ${diaHora(ultima)}` : ''}</span>
+        <span className="pequeno">{rodando ? `Buscando ${buscando || 'dados'}…` : ultima ? `Atualizado em ${diaHora(ultima)}` : ''}</span>
         <button className="botao escuro" onClick={atualizar} disabled={rodando}><RefreshCw size={15} aria-hidden="true" />Atualizar dados</button>
       </header>
       <main>
@@ -110,14 +118,14 @@ export function App() {
               <Numero titulo="Até o primeiro retorno" valor={tempo(n.retorno)} sub={`Tempo típico em ${n.com_tempo} atendimentos`} />
               <Numero titulo="Maior espera sem retorno" valor={tempo(n.maior_espera)} sub="Tempo típico, só no expediente" />
               <Numero titulo="Em aberto" valor={n.abertos} sub={`${n.esperando} esperando retorno`} alerta={n.esperando > 0} />
-              <Numero titulo="Serviços no Auvo" valor={n.servicos} sub={`${n.servicos_concluidos} concluídos`} />
+              <Numero titulo="Serviços no Auvo" valor={n.servicos} sub={situacao?.auvo.buscando ? 'Ainda buscando no Auvo…' : `${n.servicos_concluidos} concluídos`} />
             </section>
 
             <section className="graficos">
               <div className="painel largo"><h2>Atendimentos por {r.por_dia.length > 62 ? 'semana' : 'dia'}</h2><PorDia dados={r.por_dia} /></div>
               <div className="painel"><h2>Por fila</h2><Barras dados={r.por_fila} vazio="Nenhum atendimento no período." /></div>
               <div className="painel"><h2>Por etiqueta</h2><Barras dados={r.por_etiqueta} vazio="Nenhum atendimento no período." /></div>
-              <div className="painel"><h2>Serviços no Auvo por tipo</h2><Barras dados={r.servicos_por_tipo} vazio="Nenhum serviço no período." /></div>
+              <div className="painel"><h2>Serviços no Auvo por tipo</h2><Barras dados={r.servicos_por_tipo} vazio={situacao?.auvo.buscando ? 'Ainda buscando no Auvo…' : 'Nenhum serviço no período.'} /></div>
             </section>
 
             <section className="painel">
