@@ -154,6 +154,7 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
     dias = [(inicio + dt.timedelta(days=i)).isoformat() for i in range((fim - inicio).days + 1)]
     return {
         "inicio": inicio.isoformat(), "fim": fim.isoformat(), "opcoes": opcoes,
+        "filtros": {"fila": fila, "etiqueta": etiqueta, "tipo": tipo, "empresa": empresa},
         "numeros": {
             "atendimentos": len(lista),
             "retorno": _mediana(a["retorno"] for a in lista),

@@ -88,7 +88,7 @@ def relatorio(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "",
 @app.get("/api/excel")
 def excel(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "", tipo: str = "", empresa: str = ""):
     nome = f"{'DEMO_' if DEMO else ''}assistencia_{inicio}_a_{fim}.xlsx"
-    return Response(planilha(_relatorio(inicio, fim, fila, etiqueta, tipo, empresa)),
+    return Response(planilha(_relatorio(inicio, fim, fila, etiqueta, tipo, empresa), DEMO),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 

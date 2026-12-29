@@ -202,7 +202,10 @@ def test_filtros_e_excel():
     assert [a["numero"] for a in rel(s, fila="Elétrica")["atendimentos"]] == [2]
     assert [a["numero"] for a in rel(s, etiqueta="PEÇAS")["atendimentos"]] == [1]
     wb = load_workbook(io.BytesIO(planilha(rel(s))))
-    assert wb.sheetnames == ["Resumo", "Atendimentos Blip", "Serviços Auvo"]
+    assert wb.sheetnames == ["Painel", "Atendimentos Blip", "Serviços Auvo", "Dados dos gráficos"]
+    assert wb.active.title == "Painel" and len(wb["Painel"]._charts) == 5
+    vazio = load_workbook(io.BytesIO(planilha(rel(s, empresa="não existe", tipo="sem_interna"))))  # sem nada, não quebra
+    assert len(vazio["Painel"]._charts) == 1 and "Empresa: não existe" in vazio["Painel"]["B4"].value
     c = wb["Atendimentos Blip"]["D2"]
     assert c.value == "=Empresa X" and c.data_type == "s"
 
