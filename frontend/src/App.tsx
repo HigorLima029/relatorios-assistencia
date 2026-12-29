@@ -139,10 +139,17 @@ export function App() {
               {aba === 'blip' && n.sem_dados > 0 && (
                 <p className="suave pequeno">{n.sem_dados} sem dados de conversa: o Blip só entrega as mensagens do último mês. Eles contam no total, mas não nos tempos.</p>
               )}
+              {aba === 'blip' && (
+                <p className="suave pequeno">
+                  Ligação com o Auvo pelo CNPJ: {n.com_servico} de {n.atendimentos} atendimentos tiveram serviço depois.
+                  Das {r.ligacao.empresas_blip} empresas do Blip neste período, {r.ligacao.em_comum} estão entre as {r.ligacao.empresas_auvo} com CNPJ que já vieram do Auvo.
+                  {r.ligacao.blip_sem_cnpj > 0 && ` ${r.ligacao.blip_sem_cnpj} atendimentos estão sem CNPJ no Blip.`}
+                </p>
+              )}
               <div className="tabela">
                 {aba === 'blip' ? (
                   <table>
-                    <thead><tr><th>Nº</th><th>Chegou</th><th>Empresa</th><th>Fila e etiqueta</th><th>Situação</th><th className="dir">Até o retorno</th><th className="dir">Maior espera</th><th>Auvo, até 30 dias depois</th></tr></thead>
+                    <thead><tr><th>Nº</th><th>Chegou</th><th>Empresa</th><th>Fila e etiqueta</th><th>Situação</th><th className="dir">Até o retorno</th><th className="dir">Maior espera</th><th>Teve serviço no Auvo? (mesma empresa, até 30 dias depois)</th></tr></thead>
                     <tbody>
                       {lista.map((a) => (
                         <tr key={`${a.numero}-${a.chegou}`}>
@@ -150,7 +157,7 @@ export function App() {
                           <td>{a.fila}<div className="suave pequeno">{a.etiquetas.join(', ') || 'Sem etiqueta'}</div></td>
                           <td>{a.situacao}{a.conferir.map((m) => <div key={m} className="conferir"><AlertTriangle size={13} aria-hidden="true" />Conferir: {m}</div>)}</td>
                           <td className="dir junto">{tempo(a.retorno)}</td><td className="dir junto">{tempo(a.maior_espera)}</td>
-                          <td>{a.servicos.length ? a.servicos.map((s) => <div key={s.id} className="pequeno">{dia(s.data)} {s.tipo}{!s.concluido && ' (não concluído)'}</div>) : <span className="suave">—</span>}</td>
+                          <td>{a.servicos.length ? a.servicos.map((s) => <div key={s.id} className="pequeno">{dia(s.data)} {s.tipo}{!s.concluido && ' (não concluído)'}</div>) : <span className="suave">{a.cnpj ? 'Não encontrado' : 'Sem CNPJ no Blip'}</span>}</td>
                         </tr>
                       ))}
                     </tbody>

@@ -110,6 +110,9 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
     servicos = [s for s in servicos if s["data"][:10] <= fim.isoformat()]
 
     por_dia = collections.Counter(a["chegou"][:10] for a in lista)
+    # a ligação entre os dois é o CNPJ: sem ele, ou diferente, o serviço existe mas não aparece ao lado
+    empresas_blip = {a["cnpj"] for a in lista if a["cnpj"]}
+    empresas_auvo = {c["cnpj"] for c in store.ler("SELECT cnpj FROM auvo_clientes WHERE cnpj != ''")}
     servicos_dia = collections.Counter(s["data"][:10] for s in servicos)
     dias = [(inicio + dt.timedelta(days=i)).isoformat() for i in range((fim - inicio).days + 1)]
     return {
@@ -126,6 +129,8 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
             "com_servico": sum(bool(a["servicos"]) for a in lista),
             "servicos": len(servicos), "servicos_concluidos": sum(s["concluido"] for s in servicos),
         },
+        "ligacao": {"blip_sem_cnpj": sum(not a["cnpj"] for a in lista), "empresas_blip": len(empresas_blip),
+                    "empresas_auvo": len(empresas_auvo), "em_comum": len(empresas_blip & empresas_auvo)},
         "por_dia": [{"dia": d, "blip": por_dia.get(d, 0), "auvo": servicos_dia.get(d, 0)} for d in dias],
         "por_fila": _contar(a["fila"] for a in lista),
         "por_etiqueta": _contar(e for a in lista for e in (a["etiquetas"] or [SEM_ETIQUETA])),

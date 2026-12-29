@@ -88,6 +88,7 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--grade); vertical-align: t
 .texto { max-width: 46ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .conferir { display: flex; gap: 5px; font-size: 13px; color: var(--aviso); max-width: 34ch; }
 .conferir svg { flex: none; margin-top: 3px; }
+th:last-child { min-width: 210px; }
 .vazio { padding: 24px 10px; }
 
 @media (max-width: 1000px) { .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); } .graficos { grid-template-columns: minmax(0, 1fr); } }
