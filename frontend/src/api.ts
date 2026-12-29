@@ -7,7 +7,7 @@ export interface Atendimento {
   situacao: string; conferir: string[]; retorno: number | null; maior_espera: number | null; servicos: ServicoCurto[]
 }
 export interface Relatorio {
-  opcoes: { filas: string[]; etiquetas: string[] }
+  opcoes: { filas: string[]; etiquetas: string[]; tipos: string[] }
   numeros: {
     atendimentos: number; retorno: number | null; maior_espera: number | null; com_tempo: number; abertos: number
     esperando: number; conferir: number; sem_dados: number; com_servico: number; servicos: number; servicos_concluidos: number

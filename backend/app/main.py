@@ -59,12 +59,12 @@ app = FastAPI(title="Relatórios da Assistência", lifespan=vida, docs_url=None,
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 
 
-def _relatorio(inicio: dt.date, fim: dt.date, fila: str, etiqueta: str) -> dict:
+def _relatorio(inicio: dt.date, fim: dt.date, *filtros: str) -> dict:
     if fim < inicio:
         raise HTTPException(422, "A data final é antes da inicial.")
     if (fim - inicio).days > 366:
         raise HTTPException(422, "Escolha um período de até 1 ano.")
-    return montar(app.state.sync.store, inicio, fim, fila, etiqueta)
+    return montar(app.state.sync.store, inicio, fim, *filtros)
 
 
 @app.get("/api/situacao")
@@ -81,14 +81,14 @@ async def sincronizar(request: Request):
 
 
 @app.get("/api/relatorio")
-def relatorio(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = ""):
-    return _relatorio(inicio, fim, fila, etiqueta)
+def relatorio(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "", tipo: str = "", empresa: str = ""):
+    return _relatorio(inicio, fim, fila, etiqueta, tipo, empresa)
 
 
 @app.get("/api/excel")
-def excel(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = ""):
+def excel(inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "", tipo: str = "", empresa: str = ""):
     nome = f"{'DEMO_' if DEMO else ''}assistencia_{inicio}_a_{fim}.xlsx"
-    return Response(planilha(_relatorio(inicio, fim, fila, etiqueta)),
+    return Response(planilha(_relatorio(inicio, fim, fila, etiqueta, tipo, empresa)),
                     media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 

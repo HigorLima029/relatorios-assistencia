@@ -179,6 +179,24 @@ def test_auvo_404_e_periodo_vazio_mas_outro_erro_aparece():
     assert "HTTP 500" in s.situacao()["auvo"]["erro"]
 
 
+def test_filtro_de_tipo_e_de_empresa():
+    class Dois(Auvo):
+        def iter_tasks(self, inicio, fim):
+            base = {"userToName": "Tec", "finished": True, "taskDate": "2026-12-28T09:00:00"}
+            yield {**base, "taskID": 1, "taskTypeDescription": "GARANTIA", "customerId": 9, "customerDescription": "Razão Social Diferente"}
+            yield {**base, "taskID": 2, "taskTypeDescription": "ATIVIDADE INTERNA", "customerId": 0, "customerDescription": "Chen Hsong"}
+    s = fazer(Blip([ticket(1, h(28, 9), h(28, 10))]), Dois())
+    ids = lambda r: [x["id"] for x in r["servicos"]]
+    assert ids(rel(s, tipo="sem_interna")) == [1] and ids(rel(s, tipo="ATIVIDADE INTERNA")) == [2]
+    r = rel(s, tipo="ATIVIDADE INTERNA")
+    assert r["opcoes"]["tipos"] == ["ATIVIDADE INTERNA", "GARANTIA"] and r["atendimentos"][0]["servicos"]
+    for nome in ("empresa x", "RAZAO social"):  # nome do Blip ou do Auvo: vêm os dois, pelo CNPJ
+        r = rel(s, empresa=nome)
+        assert len(r["atendimentos"]) == 1 and ids(r) == [1]
+    r = rel(s, empresa="chen")
+    assert r["atendimentos"] == [] and ids(r) == [2]
+
+
 def test_filtros_e_excel():
     s = fazer(Blip([ticket(1, h(28, 9), h(28, 10)), ticket(2, h(28, 9), h(28, 10), team="Elétrica", tags=["B"])]), Auvo())
     assert [a["numero"] for a in rel(s, fila="Elétrica")["atendimentos"]] == [2]

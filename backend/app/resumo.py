@@ -17,6 +17,7 @@ ESPERA_LONGA = DIA_DE_TRABALHO
 ABERTO_ESQUECIDO = 5 * DIA_DE_TRABALHO
 SERVICO_DEPOIS = 30  # dias depois do atendimento em que um serviço da mesma empresa é mostrado
 DIRETA = "DIRECT_TRANSFER"
+SEM_INTERNA = "sem_interna"  # opção do filtro de tipo: tudo, menos atividade interna
 SEM_ETIQUETA = "Sem etiqueta"
 
 
@@ -100,7 +101,8 @@ def _por_cliente(lista: list[dict]) -> None:
             a["vezes"] = len(itens) if chave else None  # sem nome e sem CNPJ: não dá para saber quem é
 
 
-def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "", agora=None) -> dict:
+def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "",
+           tipo: str = "", empresa: str = "", agora=None) -> dict:
     """Atendimentos que chegaram e serviços marcados entre `inicio` e `fim` (os dois dias contam)."""
     agora = agora or dt.datetime.now(BRASILIA)
     mensagens = collections.defaultdict(list)
@@ -114,8 +116,6 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
             todos.append(_atendimento(partes, mensagens, clientes, lidas, agora))
     opcoes = {"filas": sorted({a["fila"] for a in todos}), "etiquetas": sorted({e for a in todos for e in a["etiquetas"]})}
     lista = [a for a in todos if (not fila or a["fila"] == fila) and (not etiqueta or etiqueta in a["etiquetas"])]
-    lista.sort(key=lambda a: a["chegou"], reverse=True)
-    _por_cliente(lista)
 
     servicos = store.ler("SELECT s.*, COALESCE(c.cnpj,'') AS cnpj FROM servicos s LEFT JOIN auvo_clientes c ON c.id=s.cliente_id "
                          "WHERE substr(s.data,1,10) BETWEEN ? AND ? ORDER BY s.data DESC, s.id DESC",
@@ -125,12 +125,26 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
         s["concluido"] = bool(s["concluido"])
         if s["cnpj"]:
             por_cnpj[s["cnpj"]].append(s)
+    busca = _nome_simples(empresa)
+    if busca:
+        # quem tem o nome procurado num sistema traz junto o mesmo CNPJ do outro, onde o nome pode ser diferente
+        acha = lambda nome: busca in _nome_simples(nome)
+        cnpjs = {a["cnpj"] for a in todos if a["cnpj"] and acha(a["empresa"])} | {s["cnpj"] for s in servicos if s["cnpj"] and acha(s["cliente"])}
+        lista = [a for a in lista if acha(a["empresa"]) or a["cnpj"] in cnpjs]
+        servicos = [s for s in servicos if acha(s["cliente"]) or s["cnpj"] in cnpjs]
+    lista.sort(key=lambda a: a["chegou"], reverse=True)
+    _por_cliente(lista)
     for a in lista:
         dia = dt.date.fromisoformat(a["chegou"][:10])
         ate = (dia + dt.timedelta(days=SERVICO_DEPOIS)).isoformat()
         a["servicos"] = [{k: s[k] for k in ("id", "data", "tipo", "tecnico", "concluido", "link")}
                          for s in reversed(por_cnpj.get(a["cnpj"], [])) if dia.isoformat() <= s["data"][:10] <= ate]
     servicos = [s for s in servicos if s["data"][:10] <= fim.isoformat()]
+    opcoes["tipos"] = sorted({s["tipo"] for s in servicos})
+    if tipo == SEM_INTERNA:
+        servicos = [s for s in servicos if _nome_simples(s["tipo"]) != "atividade interna"]
+    elif tipo:
+        servicos = [s for s in servicos if s["tipo"] == tipo]
 
     por_dia = collections.Counter(a["chegou"][:10] for a in lista)
     # a ligação entre os dois é o CNPJ: sem ele, ou diferente, o serviço existe mas não aparece ao lado

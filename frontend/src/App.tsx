@@ -20,6 +20,21 @@ function Numero({ titulo, valor, sub, alerta = false }: { titulo: string; valor:
   )
 }
 
+function Escolha({ titulo, onde, valor, mudar, opcoes = [], todas, extra }: {
+  titulo: string; onde: string; valor: string; mudar: (v: string) => void; opcoes?: string[]; todas: string; extra?: [string, string]
+}) {
+  const falta = valor && valor !== extra?.[0] && !opcoes.includes(valor)  // escolhida, mas sem nada neste período
+  return (
+    <label>{titulo} <span>(só {onde})</span>
+      <select value={valor} onChange={(e) => mudar(e.target.value)}>
+        <option value="">{todas}</option>
+        {extra && <option value={extra[0]}>{extra[1]}</option>}
+        {[...opcoes, ...(falta ? [valor] : [])].map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </label>
+  )
+}
+
 function Aviso({ nome, fonte, variavel }: { nome: string; fonte: Fonte; variavel: string }) {
   if (fonte.configurado && !fonte.erro) return null
   return (
@@ -34,6 +49,8 @@ export function App() {
   const [fim, setFim] = useState(iso(new Date()))
   const [fila, setFila] = useState('')
   const [etiqueta, setEtiqueta] = useState('')
+  const [tipo, setTipo] = useState('')
+  const [empresa, setEmpresa] = useState('')
   const [soConferir, setSoConferir] = useState(false)
   const [ordem, setOrdem] = useState<Ordem>({ campo: 'chegou', desce: true })
   const [ordemAuvo, setOrdemAuvo] = useState<Ordem>({ campo: 'data', desce: true })
@@ -43,7 +60,7 @@ export function App() {
   const [erro, setErro] = useState('')
   const [pedido, setPedido] = useState(0)
 
-  const filtro = new URLSearchParams({ inicio, fim, fila, etiqueta }).toString()
+  const filtro = new URLSearchParams({ inicio, fim, fila, etiqueta, tipo, empresa }).toString()
   const rodando = situacao?.rodando ?? false
   const buscando = [situacao?.blip.buscando && 'Blip', situacao?.auvo.buscando && 'Auvo'].filter(Boolean).join(' e ')
   const versao = `${situacao?.blip.ultima}|${situacao?.auvo.ultima}|${buscando}|${pedido}`
@@ -104,16 +121,14 @@ export function App() {
           </div>
           <label>De<input type="date" value={inicio} max={fim} onChange={(e) => setInicio(e.target.value)} /></label>
           <label>Até<input type="date" value={fim} min={inicio} onChange={(e) => setFim(e.target.value)} /></label>
-          <label>Fila<select value={fila} onChange={(e) => setFila(e.target.value)}>
-            <option value="">Todas</option>{[...new Set([...(r?.opcoes.filas ?? []), ...(fila ? [fila] : [])])].map((o) => <option key={o}>{o}</option>)}
-          </select></label>
-          <label>Etiqueta<select value={etiqueta} onChange={(e) => setEtiqueta(e.target.value)}>
-            <option value="">Todas</option>{[...new Set([...(r?.opcoes.etiquetas ?? []), ...(etiqueta ? [etiqueta] : [])])].map((o) => <option key={o}>{o}</option>)}
-          </select></label>
+          <label>Empresa <span>(Blip e Auvo)</span><input type="search" value={empresa} placeholder="Parte do nome" onChange={(e) => setEmpresa(e.target.value)} /></label>
+          <Escolha titulo="Fila" onde="Blip" valor={fila} mudar={setFila} opcoes={r?.opcoes.filas} todas="Todas" />
+          <Escolha titulo="Etiqueta" onde="Blip" valor={etiqueta} mudar={setEtiqueta} opcoes={r?.opcoes.etiquetas} todas="Todas" />
+          <Escolha titulo="Tipo de serviço" onde="Auvo" valor={tipo} mudar={setTipo} opcoes={r?.opcoes.tipos} todas="Todos" extra={['sem_interna', 'Todos, menos atividade interna']} />
+          {(empresa || fila || etiqueta || tipo) && <button className="botao limpar" onClick={() => { setEmpresa(''); setFila(''); setEtiqueta(''); setTipo('') }}>Limpar filtros</button>}
           <span className="espaco" />
           <button className="botao principal" onClick={excel} disabled={!r}><FileSpreadsheet size={16} aria-hidden="true" />Baixar Excel</button>
         </div>
-        {(fila || etiqueta) && <p className="suave pequeno nota">Fila e etiqueta filtram os atendimentos do Blip. Os serviços do Auvo, no gráfico também, seguem só o período.</p>}
 
         {erro && <p className="aviso" role="alert"><AlertTriangle size={17} aria-hidden="true" />{erro}</p>}
         {situacao && <Aviso nome="Blip" fonte={situacao.blip} variavel="BLIP_KEY" />}
