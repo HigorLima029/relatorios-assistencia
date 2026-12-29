@@ -44,9 +44,9 @@ class SemRedirecionar(urllib.request.HTTPRedirectHandler):
 abrir = urllib.request.build_opener(SemRedirecionar).open
 
 
-def consultar(chave, uri):
+def consultar(chave, uri, destino=DESK):
     """Devolve (resource, erro). O método é sempre "get"."""
-    corpo = json.dumps({"id": str(uuid.uuid4()), "to": DESK, "method": "get", "uri": uri}).encode()
+    corpo = json.dumps({"id": str(uuid.uuid4()), "to": destino, "method": "get", "uri": uri}).encode()
     pedido = urllib.request.Request(URL, data=corpo, method="POST",
                                     headers={"Content-Type": "application/json", "Authorization": chave})
     try:
@@ -106,7 +106,7 @@ def soma(dados):
     return {c: sum(i.get(c) or 0 for i in itens) for c in campos}
 
 
-def main():
+def pedir_chave():
     chave = (ler_env("BLIP_KEY") or getpass.getpass("Cole a chave do Blip (não vai aparecer) e dê Enter: ")).strip()
     chave = re.sub(r"^authorization:\s*", "", chave, flags=re.I).strip("\"' ")
     if not chave:
@@ -115,6 +115,11 @@ def main():
         chave = "Key " + chave
     if not chave.isascii() or re.search(r"[\r\n]", chave):
         sys.exit("A chave tem caracteres estranhos. Copie de novo.")
+    return chave
+
+
+def main():
+    chave = pedir_chave()
 
     hoje = dt.date.today()
     periodo = lambda ini, fim: f"beginDate={ini}&endDate={fim}"

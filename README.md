@@ -25,3 +25,9 @@ python3 teste_blip.py
 
 No Windows (Git Bash), use `python` no lugar de `python3`.
 O resultado não mostra a chave e esconde nomes de atendentes e dados de clientes.
+
+O segundo teste mostra até onde vai o histórico e se o cadastro do cliente tem telefone (só contagens):
+
+```
+python3 teste_clientes.py
+```
