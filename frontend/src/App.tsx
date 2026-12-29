@@ -114,7 +114,7 @@ export function App() {
         {r && n && (
           <>
             <section className="numeros" aria-label="Resumo">
-              <Numero titulo="Atendimentos no Blip" valor={n.atendimentos} sub="Transferência conta uma vez só" />
+              <Numero titulo="Atendimentos no Blip" valor={n.atendimentos} sub={`${n.atendimentos - n.abertos} encerrados e ${n.abertos} em aberto`} />
               <Numero titulo="Até o primeiro retorno" valor={tempo(n.retorno)} sub={`Tempo típico em ${n.com_tempo} atendimentos`} />
               <Numero titulo="Maior espera sem retorno" valor={tempo(n.maior_espera)} sub="Tempo típico, só no expediente" />
               <Numero titulo="Em aberto no Blip" valor={n.abertos} sub={`${n.esperando} esperando retorno`} alerta={n.esperando > 0} />
@@ -173,7 +173,7 @@ export function App() {
                 {(aba === 'blip' ? lista : r.servicos).length === 0 && <p className="suave vazio">Nada nesse período com esses filtros.</p>}
               </div>
             </section>
-            <p className="suave pequeno">Como o tempo é contado: só de segunda a sexta, das 8h às 17h, e só enquanto o cliente está sem retorno. Quando a equipe responde, o relógio para. Feriados ainda não são descontados.</p>
+            <p className="suave pequeno">Como o tempo é contado: só de segunda a sexta, das 8h às 17h, e só enquanto o cliente está sem retorno. Quando a equipe responde, o relógio para. Feriados ainda não são descontados. Um atendimento transferido de uma pessoa para outra conta como um só.</p>
           </>
         )}
       </main>
