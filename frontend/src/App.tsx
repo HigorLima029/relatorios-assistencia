@@ -114,24 +114,24 @@ export function App() {
         {r && n && (
           <>
             <section className="numeros" aria-label="Resumo">
-              <Numero titulo="Atendimentos" valor={n.atendimentos} sub="Transferência conta uma vez só" />
+              <Numero titulo="Atendimentos no Blip" valor={n.atendimentos} sub="Transferência conta uma vez só" />
               <Numero titulo="Até o primeiro retorno" valor={tempo(n.retorno)} sub={`Tempo típico em ${n.com_tempo} atendimentos`} />
               <Numero titulo="Maior espera sem retorno" valor={tempo(n.maior_espera)} sub="Tempo típico, só no expediente" />
-              <Numero titulo="Em aberto" valor={n.abertos} sub={`${n.esperando} esperando retorno`} alerta={n.esperando > 0} />
+              <Numero titulo="Em aberto no Blip" valor={n.abertos} sub={`${n.esperando} esperando retorno`} alerta={n.esperando > 0} />
               <Numero titulo="Serviços no Auvo" valor={n.servicos} sub={situacao?.auvo.buscando ? 'Ainda buscando no Auvo…' : `${n.servicos_concluidos} concluídos`} />
             </section>
 
             <section className="graficos">
-              <div className="painel largo"><h2>Atendimentos por {r.por_dia.length > 62 ? 'semana' : 'dia'}</h2><PorDia dados={r.por_dia} /></div>
-              <div className="painel"><h2>Por fila</h2><Barras dados={r.por_fila} vazio="Nenhum atendimento no período." /></div>
-              <div className="painel"><h2>Por etiqueta</h2><Barras dados={r.por_etiqueta} vazio="Nenhum atendimento no período." /></div>
+              <div className="painel largo"><h2>Atendimentos no Blip por {r.por_dia.length > 62 ? 'semana' : 'dia'}</h2><PorDia dados={r.por_dia} /></div>
+              <div className="painel"><h2>Blip por fila</h2><Barras dados={r.por_fila} vazio="Nenhum atendimento no período." /></div>
+              <div className="painel"><h2>Blip por etiqueta</h2><Barras dados={r.por_etiqueta} vazio="Nenhum atendimento no período." /></div>
               <div className="painel"><h2>Serviços no Auvo por tipo</h2><Barras dados={r.servicos_por_tipo} vazio={situacao?.auvo.buscando ? 'Ainda buscando no Auvo…' : 'Nenhum serviço no período.'} /></div>
             </section>
 
             <section className="painel">
               <div className="cabeca">
                 <div className="grupo" role="group" aria-label="Lista">
-                  <button aria-pressed={aba === 'blip'} onClick={() => setAba('blip')}>Atendimentos ({n.atendimentos})</button>
+                  <button aria-pressed={aba === 'blip'} onClick={() => setAba('blip')}>Atendimentos no Blip ({n.atendimentos})</button>
                   <button aria-pressed={aba === 'auvo'} onClick={() => setAba('auvo')}>Serviços no Auvo ({n.servicos})</button>
                 </div>
                 {aba === 'blip' && <label className="caixa"><input type="checkbox" checked={soConferir} onChange={(e) => setSoConferir(e.target.checked)} />Só os para conferir ({n.conferir})</label>}
