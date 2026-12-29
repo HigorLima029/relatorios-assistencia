@@ -1,0 +1,16 @@
+# chaves e senhas: nunca sobem para o GitHub
+.env
+.env.*
+!.env.example
+
+# dados exportados podem ter informação de cliente
+dados/
+*.xlsx
+*.csv
+*.pdf
+*.db
+
+__pycache__/
+.venv/
+node_modules/
+dist/

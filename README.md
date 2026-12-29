@@ -1,0 +1,27 @@
+# Relatórios da Assistência
+
+Junta os dados de atendimento do Blip e do Auvo num lugar só, para a equipe de assistência.
+Projeto no começo: por enquanto só existe o teste de leitura do Blip.
+
+## Regras
+
+- Só leitura: nada é enviado nem alterado no Blip ou no Auvo.
+- Chaves só no `.env`, nunca no código, em commits ou em conversas.
+- Planilhas e PDFs exportados ficam fora do git, porque podem ter dados de clientes.
+
+## Teste de leitura do Blip
+
+Precisa só do Python 3.
+
+```
+cp .env.example .env
+```
+
+Abra o `.env`, cole a chave depois de `BLIP_KEY=` e salve. Depois:
+
+```
+python3 teste_blip.py
+```
+
+No Windows (Git Bash), use `python` no lugar de `python3`.
+O resultado não mostra a chave e esconde nomes de atendentes e dados de clientes.
