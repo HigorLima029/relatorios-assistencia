@@ -31,3 +31,12 @@ O segundo teste mostra até onde vai o histórico e se o cadastro do cliente tem
 ```
 python3 teste_clientes.py
 ```
+
+O terceiro teste confere o histórico antigo e a conta "de quem é a vez" (`relogio.py`). Lê só o horário
+e o lado de cada mensagem, nunca mostra o texto:
+
+```
+python3 teste_conversas.py
+```
+
+Testes da conta: `python3 -m unittest`
