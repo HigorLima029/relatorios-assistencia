@@ -79,8 +79,13 @@ class AuvoClient:
                    **filters: Any) -> tuple[list[dict], int]:
         """Tarefas entre start e end (yyyy-MM-dd). Devolve (tarefas da página, total)."""
         flt = {"startDate": start, "endDate": end, **filters}
-        data = self.get("/tasks", {"paramFilter": json.dumps(flt), "page": page,
-                                   "pageSize": min(page_size, PAGE_MAX), "selectfields": ""})
+        try:
+            data = self.get("/tasks", {"paramFilter": json.dumps(flt), "page": page,
+                                       "pageSize": min(page_size, PAGE_MAX), "selectfields": ""})
+        except AuvoError as e:
+            if "HTTP 404" in str(e):  # é assim que o Auvo diz "nenhuma tarefa neste período"
+                return [], 0
+            raise
         result = data.get("result") or {}
         items = result.get("entityList") or []
         total = (result.get("pagedSearchReturnData") or {}).get("totalItems", len(items))

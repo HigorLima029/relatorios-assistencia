@@ -4,7 +4,7 @@ import io
 import pytest
 from openpyxl import load_workbook
 
-from app.auvo import AuvoError
+from app.auvo import AuvoClient, AuvoError
 from app.blip import BlipClient, BlipError
 from app.excel import planilha
 from app.relogio import BRASILIA
@@ -152,6 +152,18 @@ def test_auvo_em_blocos_e_cliente_apagado():
     assert len(b) == 8 and b[0][1] == "2027-01-28" and b[-1][0] == "2026-07-02"
     assert all(dt.date.fromisoformat(novo[0]) - dt.date.fromisoformat(velho[1]) == dt.timedelta(days=1) for novo, velho in zip(b, b[1:]))
     assert s.situacao()["auvo"]["erro"] is None and rel(s)["numeros"]["servicos"] == 2
+
+
+def test_auvo_404_e_periodo_vazio_mas_outro_erro_aparece():
+    codigo = [404]
+
+    def rede(metodo, url, cabecalhos, corpo):
+        return (200, '{"result": {"accessToken": "t"}}') if url.endswith("/login") else (codigo[0], "")
+    s = fazer(None, AuvoClient("k", "t", transport=rede))
+    assert s.situacao()["auvo"]["erro"] is None and s.situacao()["auvo"]["ultima"]
+    codigo[0] = 500
+    s.rodar()
+    assert "HTTP 500" in s.situacao()["auvo"]["erro"]
 
 
 def test_filtros_e_excel():
