@@ -110,6 +110,7 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
     servicos = [s for s in servicos if s["data"][:10] <= fim.isoformat()]
 
     por_dia = collections.Counter(a["chegou"][:10] for a in lista)
+    servicos_dia = collections.Counter(s["data"][:10] for s in servicos)
     dias = [(inicio + dt.timedelta(days=i)).isoformat() for i in range((fim - inicio).days + 1)]
     return {
         "inicio": inicio.isoformat(), "fim": fim.isoformat(), "opcoes": opcoes,
@@ -125,7 +126,7 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
             "com_servico": sum(bool(a["servicos"]) for a in lista),
             "servicos": len(servicos), "servicos_concluidos": sum(s["concluido"] for s in servicos),
         },
-        "por_dia": [{"dia": d, "total": por_dia.get(d, 0)} for d in dias],
+        "por_dia": [{"dia": d, "blip": por_dia.get(d, 0), "auvo": servicos_dia.get(d, 0)} for d in dias],
         "por_fila": _contar(a["fila"] for a in lista),
         "por_etiqueta": _contar(e for a in lista for e in (a["etiquetas"] or [SEM_ETIQUETA])),
         "servicos_por_tipo": _contar(s["tipo"] for s in servicos),

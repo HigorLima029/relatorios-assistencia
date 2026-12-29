@@ -109,6 +109,8 @@ def test_auvo_liga_pelo_cnpj():
     r = rel(fazer(Blip([ticket(1, h(28, 9), h(28, 10))]), Auvo()))
     a, = r["atendimentos"]
     assert a["cnpj"] == CNPJ and [s["id"] for s in a["servicos"]] == [1]
+    dias = {d["dia"]: (d["blip"], d["auvo"]) for d in r["por_dia"]}
+    assert dias["2026-12-28"] == (1, 1) and dias["2026-11-01"] == (0, 1) and dias["2026-12-27"] == (0, 0)
     assert r["numeros"]["servicos"] == 2 and r["servicos_por_tipo"] == [{"nome": "GARANTIA", "total": 2}]
 
 

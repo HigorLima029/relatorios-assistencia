@@ -105,7 +105,7 @@ export function App() {
           <span className="espaco" />
           <button className="botao principal" onClick={excel} disabled={!r}><FileSpreadsheet size={16} aria-hidden="true" />Baixar Excel</button>
         </div>
-        {(fila || etiqueta) && <p className="suave pequeno nota">Fila e etiqueta filtram os atendimentos do Blip. Os serviços do Auvo seguem só o período.</p>}
+        {(fila || etiqueta) && <p className="suave pequeno nota">Fila e etiqueta filtram os atendimentos do Blip. Os serviços do Auvo, no gráfico também, seguem só o período.</p>}
 
         {erro && <p className="aviso" role="alert"><AlertTriangle size={17} aria-hidden="true" />{erro}</p>}
         {situacao && <Aviso nome="Blip" fonte={situacao.blip} variavel="BLIP_KEY" />}
@@ -122,7 +122,7 @@ export function App() {
             </section>
 
             <section className="graficos">
-              <div className="painel largo"><h2>Atendimentos no Blip por {r.por_dia.length > 62 ? 'semana' : 'dia'}</h2><PorDia dados={r.por_dia} /></div>
+              <div className="painel largo"><h2>Blip e Auvo por {r.por_dia.length > 62 ? 'semana' : 'dia'}</h2><PorDia dados={r.por_dia} /></div>
               <div className="painel"><h2>Blip por fila</h2><Barras dados={r.por_fila} vazio="Nenhum atendimento no período." /></div>
               <div className="painel"><h2>Blip por etiqueta</h2><Barras dados={r.por_etiqueta} vazio="Nenhum atendimento no período." /></div>
               <div className="painel"><h2>Serviços no Auvo por tipo</h2><Barras dados={r.servicos_por_tipo} vazio={situacao?.auvo.buscando ? 'Ainda buscando no Auvo…' : 'Nenhum serviço no período.'} /></div>

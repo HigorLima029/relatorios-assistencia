@@ -1,4 +1,5 @@
 export interface Contagem { nome: string; total: number }
+export interface Dia { dia: string; blip: number; auvo: number }
 export interface ServicoCurto { id: number; data: string; tipo: string; tecnico: string; concluido: boolean; link: string }
 export interface Servico extends ServicoCurto { cliente: string; orientacao: string; relato: string; pendencia: string }
 export interface Atendimento {
@@ -11,7 +12,7 @@ export interface Relatorio {
     atendimentos: number; retorno: number | null; maior_espera: number | null; com_tempo: number; abertos: number
     esperando: number; conferir: number; sem_dados: number; com_servico: number; servicos: number; servicos_concluidos: number
   }
-  por_dia: { dia: string; total: number }[]
+  por_dia: Dia[]
   por_fila: Contagem[]; por_etiqueta: Contagem[]; servicos_por_tipo: Contagem[]
   atendimentos: Atendimento[]; servicos: Servico[]
 }

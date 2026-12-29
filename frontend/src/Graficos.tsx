@@ -1,34 +1,38 @@
-import type { Contagem } from './api'
+import type { Contagem, Dia } from './api'
 import { dia } from './formato'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 
-/** Uma coluna por dia. Período longo vira uma coluna por semana, para as colunas não sumirem. */
-export function PorDia({ dados }: { dados: { dia: string; total: number }[] }) {
+/** Blip e Auvo lado a lado, por dia. Período longo vira por semana, para as colunas não sumirem. */
+export function PorDia({ dados }: { dados: Dia[] }) {
   const semana = dados.length > 62
-  const grupos: { rotulo: string; curto: string; total: number }[] = []
-  if (semana) {
-    for (let i = 0; i < dados.length; i += 7) {
-      const p = dados.slice(i, i + 7)
-      grupos.push({ curto: dia(p[0].dia), rotulo: `${dia(p[0].dia)} a ${dia(p[p.length - 1].dia)}`, total: p.reduce((s, d) => s + d.total, 0) })
-    }
-  } else {
-    for (const d of dados) grupos.push({ curto: dia(d.dia), rotulo: `${DIAS[new Date(`${d.dia}T12:00`).getDay()]}, ${dia(d.dia)}`, total: d.total })
+  const tamanho = semana ? 7 : 1
+  const grupos = []
+  for (let i = 0; i < dados.length; i += tamanho) {
+    const p = dados.slice(i, i + tamanho)
+    const [a, b] = [p[0].dia, p[p.length - 1].dia]
+    grupos.push({
+      curto: dia(a),
+      rotulo: semana ? `${dia(a)} a ${dia(b)}` : `${DIAS[new Date(`${a}T12:00`).getDay()]}, ${dia(a)}`,
+      blip: p.reduce((s, d) => s + d.blip, 0), auvo: p.reduce((s, d) => s + d.auvo, 0),
+    })
   }
-  const maximo = Math.max(1, ...grupos.map((g) => g.total))
+  const maximo = Math.max(1, ...grupos.map((g) => Math.max(g.blip, g.auvo)))
   const passo = Math.ceil(grupos.length / 8)
   return (
     <>
-      <div className="colunas" role="img" aria-label={`Atendimentos por ${semana ? 'semana' : 'dia'}. Maior valor: ${maximo}.`}>
+      <ul className="legenda"><li className="blip">Atendimentos no Blip</li><li className="auvo">Serviços no Auvo</li></ul>
+      <div className="colunas" role="img" aria-label={`Atendimentos no Blip e serviços no Auvo por ${semana ? 'semana' : 'dia'}. Maior valor: ${maximo}.`}>
         <span className="maximo">{maximo}</span>
         {grupos.map((g, i) => (
           <div className="coluna" key={g.curto + i}>
-            <span className="dica">{g.rotulo}: <strong>{g.total}</strong></span>
-            <i style={{ height: `${(g.total / maximo) * 100}%` }} />
+            <span className="dica">{g.rotulo}<br />Blip: <strong>{g.blip}</strong><br />Auvo: <strong>{g.auvo}</strong></span>
+            <i className="blip" style={{ height: `${(g.blip / maximo) * 100}%` }} />
+            <i className="auvo" style={{ height: `${(g.auvo / maximo) * 100}%` }} />
+            {i % passo === 0 && <span className="data">{g.curto}</span>}
           </div>
         ))}
       </div>
-      <div className="eixo" aria-hidden="true">{grupos.filter((_, i) => i % passo === 0).map((g, i) => <span key={g.curto + i}>{g.curto}</span>)}</div>
     </>
   )
 }
