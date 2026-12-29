@@ -1,14 +1,19 @@
-"""API dos Relatórios da Assistência. Sem login: por isso só atende o próprio computador."""
+"""API dos Relatórios da Assistência. Sem login: por isso só atende o próprio computador.
+
+Com `./run.sh --link` também atende por um link temporário, mas só para quem abriu o endereço completo,
+que traz um código sorteado a cada vez (CODIGO_LINK)."""
 from __future__ import annotations
 
 import asyncio
 import contextlib
 import datetime as dt
 import logging
+import os
 import pathlib
+import secrets
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import Response
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -56,7 +61,25 @@ async def vida(app: FastAPI):
 
 
 app = FastAPI(title="Relatórios da Assistência", lifespan=vida, docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
+LOCAIS = {"localhost", "127.0.0.1", "testserver"}
+
+
+@app.middleware("http")
+async def so_quem_tem_o_link(request: Request, seguir):
+    codigo = os.getenv("CODIGO_LINK", "")
+    if request.url.hostname in LOCAIS and "cf-connecting-ip" not in request.headers:
+        return await seguir(request)
+    confere = lambda valor: bool(codigo) and secrets.compare_digest((valor or "").encode(), codigo.encode())
+    if confere(request.query_params.get("acesso")):  # guarda o código e tira ele do endereço
+        r = RedirectResponse("/", status_code=303)
+        r.set_cookie("acesso", codigo, httponly=True, secure=True, samesite="lax")
+        return r
+    if not confere(request.cookies.get("acesso")):
+        return PlainTextResponse("Este link não vale mais ou está incompleto. Peça um novo a quem enviou.", status_code=403)
+    return await seguir(request)
+
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAIS, "*.trycloudflare.com"])
 
 
 def _relatorio(inicio: dt.date, fim: dt.date, *filtros: str) -> dict:

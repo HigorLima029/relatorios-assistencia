@@ -15,6 +15,15 @@ cp .env.example .env     # só na primeira vez; preencha as chaves
 
 Abra http://localhost:8100. Ainda não tem login, por isso só abre no próprio computador.
 
+### Mostrar para alguém de fora
+
+```
+./run.sh --link
+```
+
+Cria um link temporário pelo Cloudflare. Só abre com o endereço completo, que tem um código sorteado a cada
+vez, e para de valer com Ctrl+C. Quem recebe o link vê os dados dos clientes: mande só para quem pode ver.
+
 ## Como o tempo é contado
 
 O relógio liga quando o cliente chama e para quando a equipe responde, mesmo que a resposta seja

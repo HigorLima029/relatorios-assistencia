@@ -224,6 +224,23 @@ def test_cliente_blip_so_le_e_pagina():
         BlipClient("k", "u", lambda *a: {"status": "failure", "reason": {"code": 1, "description": "x"}}).get("/x")
 
 
+def test_link_so_abre_com_o_codigo(monkeypatch):
+    from fastapi.testclient import TestClient
+    from app import main
+    from app.demo import criar_demo
+    monkeypatch.setattr(main.app.state, "sync", criar_demo(), raising=False)
+    fora = "https://abc-def.trycloudflare.com"
+    with TestClient(main.app, base_url=fora, follow_redirects=False) as c:
+        assert c.get("/api/situacao").status_code == 403 and c.get("/?acesso=").status_code == 403  # sem --link
+        monkeypatch.setenv("CODIGO_LINK", "segredo")
+        assert c.get("/api/situacao").status_code == 403 and c.get("/?acesso=errado").status_code == 403
+        assert c.get("/api/situacao", headers={"Host": "localhost", "CF-Connecting-IP": "1.2.3.4"}).status_code == 403
+        r = c.get("/?acesso=segredo")
+        assert r.status_code == 303 and r.headers["location"] == "/" and "HttpOnly" in r.headers["set-cookie"]
+        assert c.get("/api/situacao").status_code == 200
+        assert TestClient(main.app, base_url="https://outro.com").get("/").status_code == 400
+
+
 def test_so_cnpj():
     assert so_cnpj("11.222.333/0001-81") == CNPJ and so_cnpj("123") == "" and so_cnpj("0" * 14) == ""
 
