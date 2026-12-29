@@ -1,42 +1,40 @@
 # Relatórios da Assistência
 
-Junta os dados de atendimento do Blip e do Auvo num lugar só, para a equipe de assistência.
-Projeto no começo: por enquanto só existe o teste de leitura do Blip.
+Junta os atendimentos do Blip e os serviços do Auvo numa página só, com filtro de período e Excel.
+Backend em Python (FastAPI + SQLite), tela em React.
+
+## Rodar
+
+Precisa de Python 3 e Node.js.
+
+```
+cp .env.example .env     # só na primeira vez; preencha as chaves
+./run.sh                 # dados reais
+./run.sh --demo          # dados inventados, sem chave nenhuma
+```
+
+Abra http://localhost:8100. Ainda não tem login, por isso só abre no próprio computador.
+
+## Como o tempo é contado
+
+O relógio liga quando o cliente chama e para quando a equipe responde, mesmo que a resposta seja
+"estou vendo com o técnico". Só conta de segunda a sexta, das 8h às 17h. Mensagem do robô não vale como
+retorno, e o "obrigado" no fim não conta como espera. A conta está em `backend/app/relogio.py`.
+
+O que parece estranho aparece como **conferir**, não como atraso. O relatório não mostra atendentes.
 
 ## Regras
 
 - Só leitura: nada é enviado nem alterado no Blip ou no Auvo.
 - Chaves só no `.env`, nunca no código, em commits ou em conversas.
-- Planilhas e PDFs exportados ficam fora do git, porque podem ter dados de clientes.
+- Do Blip, fica guardado só o necessário: empresa, CNPJ, fila, etiqueta, horários e de que lado veio cada
+  mensagem. Texto de conversa, telefone e nomes de pessoas não são gravados.
+- O banco (`dados/`) e as planilhas ficam fora do git.
+- O Blip só entrega as mensagens do último mês. Rode o sistema pelo menos uma vez por semana: o que não
+  for lido a tempo fica sem os tempos de espera.
 
-## Teste de leitura do Blip
-
-Precisa só do Python 3.
-
-```
-cp .env.example .env
-```
-
-Abra o `.env`, cole a chave depois de `BLIP_KEY=` e salve. Depois:
+## Testes
 
 ```
-python3 teste_blip.py
+cd backend && .venv/bin/python -m pytest -q
 ```
-
-No Windows (Git Bash), use `python` no lugar de `python3`.
-O resultado não mostra a chave e esconde nomes de atendentes e dados de clientes.
-
-O segundo teste mostra até onde vai o histórico e se o cadastro do cliente tem telefone (só contagens):
-
-```
-python3 teste_clientes.py
-```
-
-O terceiro teste confere o histórico antigo e a conta "de quem é a vez" (`relogio.py`). Lê só o horário
-e o lado de cada mensagem, nunca mostra o texto:
-
-```
-python3 teste_conversas.py
-```
-
-Testes da conta: `python3 -m unittest`
