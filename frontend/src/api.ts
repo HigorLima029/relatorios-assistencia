@@ -3,7 +3,7 @@ export interface Dia { dia: string; blip: number; auvo: number }
 export interface ServicoCurto { id: number; data: string; tipo: string; tecnico: string; concluido: boolean; link: string }
 export interface Servico extends ServicoCurto { cliente: string; orientacao: string; relato: string; pendencia: string }
 export interface Atendimento {
-  numero: number; chegou: string; fechou: string | null; empresa: string; cnpj: string; fila: string; etiquetas: string[]
+  numero: number; chegou: string; fechou: string | null; empresa: string; cnpj: string; cliente: string; vezes: number | null; fila: string; etiquetas: string[]
   situacao: string; conferir: string[]; retorno: number | null; maior_espera: number | null; servicos: ServicoCurto[]
 }
 export interface Relatorio {

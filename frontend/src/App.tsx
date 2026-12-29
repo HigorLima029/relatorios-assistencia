@@ -4,6 +4,8 @@ import { baixarExcel, ler, sincronizar } from './api'
 import type { Fonte, Relatorio, Situacao } from './api'
 import { diaHora, dia, diasAtras, iso, tempo } from './formato'
 import { Barras, PorDia } from './Graficos'
+import { ordenar, Titulo } from './Ordem'
+import type { Ordem } from './Ordem'
 
 const PERIODOS = [7, 30, 90]
 const erroDe = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -33,6 +35,8 @@ export function App() {
   const [fila, setFila] = useState('')
   const [etiqueta, setEtiqueta] = useState('')
   const [soConferir, setSoConferir] = useState(false)
+  const [ordem, setOrdem] = useState<Ordem>({ campo: 'chegou', desce: true })
+  const [ordemAuvo, setOrdemAuvo] = useState<Ordem>({ campo: 'data', desce: true })
   const [aba, setAba] = useState<'blip' | 'auvo'>('blip')
   const [situacao, setSituacao] = useState<Situacao | null>(null)
   const [r, setR] = useState<Relatorio | null>(null)
@@ -73,7 +77,11 @@ export function App() {
   }
   const excel = () => baixarExcel(filtro).catch((e) => setErro(erroDe(e)))
   const n = r?.numeros
-  const lista = (r?.atendimentos ?? []).filter((a) => !soConferir || a.conferir.length > 0)
+  const lista = ordenar((r?.atendimentos ?? []).filter((a) => !soConferir || a.conferir.length > 0), ordem,
+    (a, c) => a[c as 'chegou' | 'cliente' | 'vezes' | 'retorno' | 'maior_espera'], (a) => a.chegou)
+  // por "vezes", os atendimentos do mesmo cliente ficam juntos
+  if (ordem.campo === 'vezes') lista.sort((a, b) => (a.vezes === b.vezes ? a.cliente.localeCompare(b.cliente, 'pt-BR') || b.chegou.localeCompare(a.chegou) : 0))
+  const servicos = ordenar(r?.servicos ?? [], ordemAuvo, (s, c) => s[c as 'data' | 'tipo' | 'cliente' | 'tecnico'], (s) => s.data)
   const ultima = [situacao?.blip.ultima, situacao?.auvo.ultima].filter(Boolean).sort().reverse()[0]
 
   return (
@@ -149,11 +157,12 @@ export function App() {
               <div className="tabela">
                 {aba === 'blip' ? (
                   <table>
-                    <thead><tr><th>Nº</th><th>Chegou</th><th>Empresa</th><th>Fila e etiqueta</th><th>Situação</th><th className="dir">Até o retorno</th><th className="dir">Maior espera</th><th>Teve serviço no Auvo? (mesma empresa, até 30 dias depois)</th></tr></thead>
+                    <thead><tr><th>Nº</th><Titulo campo="chegou" texto="Chegou" ordem={ordem} mudar={setOrdem} desce /><Titulo campo="cliente" texto="Empresa" ordem={ordem} mudar={setOrdem} /><Titulo campo="vezes" texto="Vezes que chamou" ordem={ordem} mudar={setOrdem} desce direita /><th>Fila e etiqueta</th><th>Situação</th><Titulo campo="retorno" texto="Até o retorno" ordem={ordem} mudar={setOrdem} desce direita /><Titulo campo="maior_espera" texto="Maior espera" ordem={ordem} mudar={setOrdem} desce direita /><th>Teve serviço no Auvo? (mesma empresa, até 30 dias depois)</th></tr></thead>
                     <tbody>
                       {lista.map((a) => (
                         <tr key={`${a.numero}-${a.chegou}`}>
                           <td>{a.numero}</td><td className="junto">{diaHora(a.chegou)}</td><td>{a.empresa || <span className="suave">Sem cadastro</span>}</td>
+                          <td className="dir">{a.vezes ?? '—'}</td>
                           <td>{a.fila}<div className="suave pequeno">{a.etiquetas.join(', ') || 'Sem etiqueta'}</div></td>
                           <td>{a.situacao}{a.conferir.map((m) => <div key={m} className="conferir"><AlertTriangle size={13} aria-hidden="true" />Conferir: {m}</div>)}</td>
                           <td className="dir junto">{tempo(a.retorno)}</td><td className="dir junto">{tempo(a.maior_espera)}</td>
@@ -164,9 +173,9 @@ export function App() {
                   </table>
                 ) : (
                   <table>
-                    <thead><tr><th>Nº</th><th>Data</th><th>Tipo</th><th>Cliente</th><th>Técnico</th><th>Orientação e relato</th><th>Situação</th></tr></thead>
+                    <thead><tr><th>Nº</th><Titulo campo="data" texto="Data" ordem={ordemAuvo} mudar={setOrdemAuvo} desce /><Titulo campo="tipo" texto="Tipo" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="cliente" texto="Cliente" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="tecnico" texto="Técnico" ordem={ordemAuvo} mudar={setOrdemAuvo} /><th>Orientação e relato</th><th>Situação</th></tr></thead>
                     <tbody>
-                      {r.servicos.map((s) => (
+                      {servicos.map((s) => (
                         <tr key={s.id}>
                           <td className="junto">{/^https:\/\//.test(s.link) ? <a href={s.link} target="_blank" rel="noreferrer">{s.id} <ExternalLink size={12} aria-hidden="true" /></a> : s.id}</td>
                           <td className="junto">{diaHora(s.data)}</td><td>{s.tipo}</td><td>{s.cliente}</td><td>{s.tecnico}</td>

@@ -4,7 +4,9 @@ from __future__ import annotations
 import collections
 import datetime as dt
 import json
+import re
 import statistics
+import unicodedata
 
 from .blip import quando
 from .relogio import BRASILIA, esperas, expediente
@@ -78,6 +80,26 @@ def _contar(valores) -> list[dict]:
     return [{"nome": n, "total": q} for n, q in sorted(collections.Counter(valores).items(), key=lambda x: (-x[1], x[0]))]
 
 
+def _nome_simples(nome: str) -> str:
+    sem_acento = "".join(c for c in unicodedata.normalize("NFKD", nome.lower()) if not unicodedata.combining(c))
+    return " ".join(re.findall(r"[a-z0-9]+", sem_acento))
+
+
+def _por_cliente(lista: list[dict]) -> None:
+    """Marca quantas vezes cada empresa chamou. O CNPJ manda, porque o nome vem escrito de vários jeitos;
+    quem está sem CNPJ entra na empresa de mesmo nome."""
+    cnpj_do_nome = {_nome_simples(a["empresa"]): a["cnpj"] for a in lista if a["cnpj"] and a["empresa"]}
+    grupos = collections.defaultdict(list)
+    for a in lista:
+        nome = _nome_simples(a["empresa"])
+        grupos[a["cnpj"] or cnpj_do_nome.get(nome) or nome].append(a)
+    for chave, itens in grupos.items():
+        nomes = collections.Counter(a["empresa"] for a in itens if a["empresa"])
+        for a in itens:
+            a["cliente"] = nomes.most_common(1)[0][0] if nomes else ""  # um nome só, para ordenar junto
+            a["vezes"] = len(itens) if chave else None  # sem nome e sem CNPJ: não dá para saber quem é
+
+
 def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str = "", agora=None) -> dict:
     """Atendimentos que chegaram e serviços marcados entre `inicio` e `fim` (os dois dias contam)."""
     agora = agora or dt.datetime.now(BRASILIA)
@@ -93,6 +115,7 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
     opcoes = {"filas": sorted({a["fila"] for a in todos}), "etiquetas": sorted({e for a in todos for e in a["etiquetas"]})}
     lista = [a for a in todos if (not fila or a["fila"] == fila) and (not etiqueta or etiqueta in a["etiquetas"])]
     lista.sort(key=lambda a: a["chegou"], reverse=True)
+    _por_cliente(lista)
 
     servicos = store.ler("SELECT s.*, COALESCE(c.cnpj,'') AS cnpj FROM servicos s LEFT JOIN auvo_clientes c ON c.id=s.cliente_id "
                          "WHERE substr(s.data,1,10) BETWEEN ? AND ? ORDER BY s.data DESC, s.id DESC",

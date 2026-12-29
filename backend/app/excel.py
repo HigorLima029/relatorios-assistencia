@@ -71,12 +71,12 @@ def planilha(r: dict) -> bytes:
         resumo += [(f"{titulo}: {i['nome']}", i["total"]) for i in r[chave]]
     _aba(wb, "Resumo", ["Item", "Valor"], resumo, [48, 42])
     _aba(wb, "Atendimentos Blip",
-         ["Nº", "Chegou", "Encerrou", "Empresa", "CNPJ", "Fila", "Etiquetas", "Situação", "Até o retorno (min)",
+         ["Nº", "Chegou", "Encerrou", "Empresa", "CNPJ", "Vezes que chamou no período", "Fila", "Etiquetas", "Situação", "Até o retorno (min)",
           "Maior espera (min)", "Conferir", "Serviços no Auvo em até 30 dias"],
-         [(a["numero"], _hora(a["chegou"]), _hora(a["fechou"]), a["empresa"], a["cnpj"], a["fila"], ", ".join(a["etiquetas"]),
+         [(a["numero"], _hora(a["chegou"]), _hora(a["fechou"]), a["empresa"], a["cnpj"], a["vezes"], a["fila"], ", ".join(a["etiquetas"]),
            a["situacao"], _min(a["retorno"]), _min(a["maior_espera"]), "; ".join(a["conferir"]),
            "; ".join(f"{s['data'][8:10]}/{s['data'][5:7]} {s['tipo']}" for s in a["servicos"])) for a in r["atendimentos"]],
-         [8, 17, 17, 32, 18, 26, 28, 20, 12, 12, 36, 40])
+         [8, 17, 17, 32, 18, 14, 26, 28, 20, 12, 12, 36, 40])
     _aba(wb, "Serviços Auvo",
          ["Nº", "Data", "Tipo", "Técnico", "Cliente", "CNPJ", "Concluído", "Orientação", "Relato", "Pendência"],
          [(s["id"], _data_auvo(s["data"]), s["tipo"], s["tecnico"], s["cliente"], s["cnpj"], "Sim" if s["concluido"] else "Não",

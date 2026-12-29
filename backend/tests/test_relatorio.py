@@ -105,6 +105,16 @@ def test_encerrado_sem_hora_nao_parece_aberto():
     assert r["numeros"]["abertos"] == 0
 
 
+def test_vezes_por_cliente_junta_nomes_diferentes():
+    class Nomes(Blip):
+        def contato(self, c):
+            return {"extras": {"a": {"Cnpj": CNPJ, "Nome Empresa": "Plásticos X"}, "b": {"Cnpj": CNPJ, "Nome Empresa": "PLASTICOS X LTDA"},
+                               "c": {"Nome Empresa": "plasticos x"}, "d": {"Nome Empresa": "Outra"}, "e": {}, "f": {}}[c]}
+    r = rel(fazer(Nomes([ticket(i, h(28, 9, i), h(28, 10), cliente=c) for i, c in enumerate("aabcdef")])))
+    assert {a["numero"]: a["vezes"] for a in r["atendimentos"]} == {0: 4, 1: 4, 2: 4, 3: 4, 4: 1, 5: None, 6: None}
+    assert {a["cliente"] for a in r["atendimentos"] if a["vezes"] == 4} == {"Plásticos X"}
+
+
 def test_auvo_liga_pelo_cnpj():
     r = rel(fazer(Blip([ticket(1, h(28, 9), h(28, 10))]), Auvo()))
     a, = r["atendimentos"]
