@@ -15,6 +15,20 @@ export function ordenar<T>(itens: T[], ordem: Ordem, valor: (i: T, campo: string
   })
 }
 
+/** Título que abre uma lista e deixa na tabela só o valor escolhido. */
+export function TituloFiltro({ texto, valor, mudar, valores }: { texto: string; valor: string; mudar: (v: string) => void; valores: string[] }) {
+  const total = new Map<string, number>(valor ? [[valor, 0]] : [])  // o escolhido continua na lista mesmo sem nada no período
+  for (const v of valores) total.set(v, (total.get(v) ?? 0) + 1)
+  return (
+    <th>
+      <select className={valor ? 'escolhe ativo' : 'escolhe'} aria-label={`Filtrar por ${texto.toLowerCase()}`} value={valor} onChange={(e) => mudar(e.target.value)}>
+        <option value="">{texto}: todas ({valores.length})</option>
+        {[...total].sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([v, n]) => <option key={v} value={v}>{v} ({n})</option>)}
+      </select>
+    </th>
+  )
+}
+
 /** Título clicável: um clique ordena, outro inverte. `desce` diz por onde começa. */
 export function Titulo({ campo, texto, ordem, mudar, desce = false, direita = false }: {
   campo: string; texto: string; ordem: Ordem; mudar: (o: Ordem) => void; desce?: boolean; direita?: boolean

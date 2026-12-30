@@ -4,10 +4,11 @@ import { baixarExcel, ler, sincronizar } from './api'
 import type { Fonte, Relatorio, Situacao } from './api'
 import { diaHora, dia, diasAtras, iso, tempo } from './formato'
 import { Barras, PorDia } from './Graficos'
-import { ordenar, Titulo } from './Ordem'
+import { ordenar, Titulo, TituloFiltro } from './Ordem'
 import type { Ordem } from './Ordem'
 
 const PERIODOS = [7, 30, 90]
+const concluido = (s: { concluido: boolean }) => (s.concluido ? 'Concluído' : 'Não concluído')
 const erroDe = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 function Numero({ titulo, valor, sub, alerta = false }: { titulo: string; valor: string | number; sub: string; alerta?: boolean }) {
@@ -52,6 +53,8 @@ export function App() {
   const [tipo, setTipo] = useState('')
   const [empresa, setEmpresa] = useState('')
   const [soConferir, setSoConferir] = useState(false)
+  const [soSituacao, setSoSituacao] = useState('')
+  const [soSituacaoAuvo, setSoSituacaoAuvo] = useState('')
   const [ordem, setOrdem] = useState<Ordem>({ campo: 'chegou', desce: true })
   const [ordemAuvo, setOrdemAuvo] = useState<Ordem>({ campo: 'data', desce: true })
   const [aba, setAba] = useState<'blip' | 'auvo'>('blip')
@@ -94,11 +97,12 @@ export function App() {
   }
   const excel = () => baixarExcel(filtro).catch((e) => setErro(erroDe(e)))
   const n = r?.numeros
-  const lista = ordenar((r?.atendimentos ?? []).filter((a) => !soConferir || a.conferir.length > 0), ordem,
+  const noBlip = (r?.atendimentos ?? []).filter((a) => !soConferir || a.conferir.length > 0)
+  const lista = ordenar(noBlip.filter((a) => !soSituacao || a.situacao === soSituacao), ordem,
     (a, c) => a[c as 'chegou' | 'cliente' | 'vezes' | 'retorno' | 'maior_espera'], (a) => a.chegou)
   // por "vezes", os atendimentos do mesmo cliente ficam juntos
   if (ordem.campo === 'vezes') lista.sort((a, b) => (a.vezes === b.vezes ? a.cliente.localeCompare(b.cliente, 'pt-BR') || b.chegou.localeCompare(a.chegou) : 0))
-  const servicos = ordenar(r?.servicos ?? [], ordemAuvo, (s, c) => s[c as 'data' | 'tipo' | 'cliente' | 'tecnico'], (s) => s.data)
+  const servicos = ordenar((r?.servicos ?? []).filter((s) => !soSituacaoAuvo || concluido(s) === soSituacaoAuvo), ordemAuvo, (s, c) => s[c as 'data' | 'tipo' | 'cliente' | 'tecnico'], (s) => s.data)
   const ultima = [situacao?.blip.ultima, situacao?.auvo.ultima].filter(Boolean).sort().reverse()[0]
 
   return (
@@ -125,7 +129,7 @@ export function App() {
           <Escolha titulo="Fila" onde="Blip" valor={fila} mudar={setFila} opcoes={r?.opcoes.filas} todas="Todas" />
           <Escolha titulo="Etiqueta" onde="Blip" valor={etiqueta} mudar={setEtiqueta} opcoes={r?.opcoes.etiquetas} todas="Todas" />
           <Escolha titulo="Tipo de serviço" onde="Auvo" valor={tipo} mudar={setTipo} opcoes={r?.opcoes.tipos} todas="Todos" extra={['sem_interna', 'Todos, menos atividade interna']} />
-          {(empresa || fila || etiqueta || tipo) && <button className="botao limpar" onClick={() => { setEmpresa(''); setFila(''); setEtiqueta(''); setTipo('') }}>Limpar filtros</button>}
+          {(empresa || fila || etiqueta || tipo || soSituacao || soSituacaoAuvo) && <button className="botao limpar" onClick={() => { setEmpresa(''); setFila(''); setEtiqueta(''); setTipo(''); setSoSituacao(''); setSoSituacaoAuvo('') }}>Limpar filtros</button>}
           <span className="espaco" />
           <button className="botao principal" onClick={excel} disabled={!r}><FileSpreadsheet size={16} aria-hidden="true" />Baixar Excel</button>
         </div>
@@ -172,14 +176,14 @@ export function App() {
               <div className="tabela">
                 {aba === 'blip' ? (
                   <table>
-                    <thead><tr><th>Nº</th><Titulo campo="chegou" texto="Chegou" ordem={ordem} mudar={setOrdem} desce /><Titulo campo="cliente" texto="Empresa" ordem={ordem} mudar={setOrdem} /><Titulo campo="vezes" texto="Vezes que chamou" ordem={ordem} mudar={setOrdem} desce direita /><th>Fila e etiqueta</th><th>Situação</th><Titulo campo="retorno" texto="Até o retorno" ordem={ordem} mudar={setOrdem} desce direita /><Titulo campo="maior_espera" texto="Maior espera" ordem={ordem} mudar={setOrdem} desce direita /><th>Teve serviço no Auvo? (mesma empresa, até 30 dias depois)</th></tr></thead>
+                    <thead><tr><th>Nº</th><Titulo campo="chegou" texto="Chegou" ordem={ordem} mudar={setOrdem} desce /><Titulo campo="cliente" texto="Empresa" ordem={ordem} mudar={setOrdem} /><Titulo campo="vezes" texto="Vezes que chamou" ordem={ordem} mudar={setOrdem} desce direita /><th>Fila e etiqueta</th><TituloFiltro texto="Situação" valor={soSituacao} mudar={setSoSituacao} valores={noBlip.map((a) => a.situacao)} /><Titulo campo="retorno" texto="Até o retorno" ordem={ordem} mudar={setOrdem} desce direita /><Titulo campo="maior_espera" texto="Maior espera" ordem={ordem} mudar={setOrdem} desce direita /><th>Teve serviço no Auvo? (mesma empresa, até 30 dias depois)</th></tr></thead>
                     <tbody>
                       {lista.map((a) => (
                         <tr key={`${a.numero}-${a.chegou}`}>
                           <td>{a.numero}</td><td className="junto">{diaHora(a.chegou)}</td><td>{a.empresa || <span className="suave">Sem cadastro</span>}</td>
                           <td className="dir">{a.vezes ?? '—'}</td>
                           <td>{a.fila}<div className="suave pequeno">{a.etiquetas.join(', ') || 'Sem etiqueta'}</div></td>
-                          <td>{a.situacao}{a.conferir.map((m) => <div key={m} className="conferir"><AlertTriangle size={13} aria-hidden="true" />Conferir: {m}</div>)}</td>
+                          <td>{a.situacao}{a.sem_dados && <div className="suave pequeno">Sem dados de conversa</div>}{a.conferir.map((m) => <div key={m} className="conferir"><AlertTriangle size={13} aria-hidden="true" />Conferir: {m}</div>)}</td>
                           <td className="dir junto">{tempo(a.retorno)}</td><td className="dir junto">{tempo(a.maior_espera)}</td>
                           <td>{a.servicos.length ? a.servicos.map((s) => <div key={s.id} className="pequeno">{dia(s.data)} {s.tipo}{!s.concluido && ' (não concluído)'}</div>) : <span className="suave">{a.cnpj ? 'Não encontrado' : 'Sem CNPJ no Blip'}</span>}</td>
                         </tr>
@@ -188,20 +192,20 @@ export function App() {
                   </table>
                 ) : (
                   <table>
-                    <thead><tr><th>Nº</th><Titulo campo="data" texto="Data" ordem={ordemAuvo} mudar={setOrdemAuvo} desce /><Titulo campo="tipo" texto="Tipo" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="cliente" texto="Cliente" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="tecnico" texto="Técnico" ordem={ordemAuvo} mudar={setOrdemAuvo} /><th>Orientação e relato</th><th>Situação</th></tr></thead>
+                    <thead><tr><th>Nº</th><Titulo campo="data" texto="Data" ordem={ordemAuvo} mudar={setOrdemAuvo} desce /><Titulo campo="tipo" texto="Tipo" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="cliente" texto="Cliente" ordem={ordemAuvo} mudar={setOrdemAuvo} /><Titulo campo="tecnico" texto="Técnico" ordem={ordemAuvo} mudar={setOrdemAuvo} /><th>Orientação e relato</th><TituloFiltro texto="Situação" valor={soSituacaoAuvo} mudar={setSoSituacaoAuvo} valores={r.servicos.map(concluido)} /></tr></thead>
                     <tbody>
                       {servicos.map((s) => (
                         <tr key={s.id}>
                           <td className="junto">{/^https:\/\//.test(s.link) ? <a href={s.link} target="_blank" rel="noreferrer">{s.id} <ExternalLink size={12} aria-hidden="true" /></a> : s.id}</td>
                           <td className="junto">{diaHora(s.data)}</td><td>{s.tipo}</td><td>{s.cliente}</td><td>{s.tecnico}</td>
                           <td className="texto">{s.orientacao}{s.relato && <div className="suave">{s.relato}</div>}{s.pendencia && <div>Pendência: {s.pendencia}</div>}</td>
-                          <td>{s.concluido ? 'Concluído' : 'Não concluído'}</td>
+                          <td>{concluido(s)}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 )}
-                {(aba === 'blip' ? lista : r.servicos).length === 0 && <p className="suave vazio">Nada nesse período com esses filtros.</p>}
+                {(aba === 'blip' ? lista : servicos).length === 0 && <p className="suave vazio">Nada nesse período com esses filtros.</p>}
               </div>
             </section>
             <p className="suave pequeno">Como o tempo é contado: só de segunda a sexta, das 8h às 17h, e só enquanto o cliente está sem retorno. Quando a equipe responde, o relógio para. Feriados ainda não são descontados. Um atendimento transferido de uma pessoa para outra conta como um só.</p>

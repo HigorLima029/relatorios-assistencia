@@ -86,7 +86,7 @@ def test_sem_resposta_e_sem_dados_nao_entram_nos_tempos():
     r = rel(fazer(Blip([ticket(1, h(28, 9), h(28, 10)), ticket(2, h(5, 9, mes=10), h(5, 10, mes=10))], {"t1": [msg("a", "received", h(28, 9))]})))
     novo, velho = r["atendimentos"]
     assert "sem resposta registrada" in novo["conferir"][0] and novo["retorno"] is None
-    assert velho["situacao"] == "Sem dados de conversa" and velho["conferir"] == []
+    assert velho["situacao"] == "Encerrado" and velho["sem_dados"] and velho["conferir"] == []  # encerrado, mesmo sem as mensagens
     assert r["numeros"]["retorno"] is None and r["numeros"]["conferir"] == 1 and r["numeros"]["sem_dados"] == 1
 
 

@@ -46,7 +46,7 @@ def _atendimento(partes, mensagens, clientes, lidas, agora) -> dict:
     esperando = not fechou and (not conversa or max(conversa)[1] == "cliente")
     motivos = []
     if not leu:
-        situacao = "Sem dados de conversa"
+        situacao = "Encerrado" if fechou else "Em aberto"  # sem as mensagens não dá para saber de quem é a vez
         contas = []
     elif not fechou:
         situacao = "Esperando retorno" if esperando else "Em andamento"
@@ -66,7 +66,7 @@ def _atendimento(partes, mensagens, clientes, lidas, agora) -> dict:
         "numero": primeiro["numero"], "chegou": chegou.isoformat(), "fechou": fechou.isoformat() if fechou else None,
         "empresa": cliente.get("empresa") or "", "cnpj": cliente.get("cnpj") or "",
         "fila": filas[0] if filas else "Transferência direta", "etiquetas": etiquetas,
-        "situacao": situacao, "conferir": motivos,
+        "situacao": situacao, "sem_dados": not leu, "conferir": motivos,
         "retorno": contas[0] if contas and teve_retorno else None,
         "maior_espera": max(contas) if contas else None,
     }
@@ -163,7 +163,7 @@ def montar(store, inicio: dt.date, fim: dt.date, fila: str = "", etiqueta: str =
             "abertos": sum(a["fechou"] is None for a in lista),
             "esperando": sum(a["situacao"] == "Esperando retorno" for a in lista),
             "conferir": sum(bool(a["conferir"]) for a in lista),
-            "sem_dados": sum(a["situacao"] == "Sem dados de conversa" for a in lista),
+            "sem_dados": sum(a["sem_dados"] for a in lista),
             "com_servico": sum(bool(a["servicos"]) for a in lista),
             "servicos": len(servicos), "servicos_concluidos": sum(s["concluido"] for s in servicos),
         },

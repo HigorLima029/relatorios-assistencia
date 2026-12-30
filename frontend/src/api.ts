@@ -4,7 +4,7 @@ export interface ServicoCurto { id: number; data: string; tipo: string; tecnico:
 export interface Servico extends ServicoCurto { cliente: string; orientacao: string; relato: string; pendencia: string }
 export interface Atendimento {
   numero: number; chegou: string; fechou: string | null; empresa: string; cnpj: string; cliente: string; vezes: number | null; fila: string; etiquetas: string[]
-  situacao: string; conferir: string[]; retorno: number | null; maior_espera: number | null; servicos: ServicoCurto[]
+  situacao: string; sem_dados: boolean; conferir: string[]; retorno: number | null; maior_espera: number | null; servicos: ServicoCurto[]
 }
 export interface Relatorio {
   opcoes: { filas: string[]; etiquetas: string[]; tipos: string[] }

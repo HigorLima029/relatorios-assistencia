@@ -91,6 +91,9 @@ td { padding: 8px 10px; border-bottom: 1px solid var(--grade); vertical-align: t
 .ordena:hover, .ordena.ativo { color: var(--tinta); }
 .ordena.ativo { font-weight: 600; }
 .ordena.ativo svg { opacity: 1; }
+.escolhe { max-width: 190px; border: 1px solid var(--linha); border-radius: 6px; background: var(--painel); padding: 3px 6px; font: inherit; color: inherit; cursor: pointer; }
+.escolhe:hover, .escolhe.ativo { color: var(--tinta); border-color: var(--tinta-2); }
+.escolhe.ativo { font-weight: 600; }
 .junto { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .texto { max-width: 46ch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .conferir { display: flex; gap: 5px; font-size: 13px; color: var(--aviso); max-width: 34ch; }
