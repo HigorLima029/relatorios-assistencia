@@ -1,7 +1,7 @@
 import datetime as dt
 import unittest
 
-from relogio import BRASILIA, CLIENTE, EQUIPE, esperas, expediente
+from app.relogio import BRASILIA, CLIENTE, EQUIPE, esperas, expediente
 
 
 def h(dia, hora, minuto=0):  # dezembro de 2026: dia 28 é segunda, 25 é sexta
